@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f0f0f0;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .mode-selector {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        button:hover {
+            background-color: #45a049;
+            transform: translateY(-2px);
+        }
+        
+        button.active {
+            background-color: #2E7D32;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 5px;
+            background-color: #333;
+            padding: 5px;
+            border-radius: 5px;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .cell {
+            width: 100px;
+            height: 100px;
+            background-color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 60px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+        
+        .cell:hover {
+            background-color: #f5f5f5;
+            transform: scale(1.02);
+        }
+        
+        .cell.x {
+            color: #FF5722; /* Orange */
+            text-shadow: 0 0 5px rgba(255,87,34,0.5);
+        }
+        
+        .cell.o {
+            color: #2196F3; /* Blue */
+            text-shadow: 0 0 5px rgba(33,150,243,0.5);
+        }
+        
+        .win-line {
+            position: absolute;
+            background-color: #FFEB3B;
+            height: 8px;
+            border-radius: 4px;
+            z-index: 10;
+            box-shadow: 0 0 10px #FFEB3B;
+        }
+        
+        .message {
+            font-size: 28px;
+            font-weight: bold;
+            margin-top: 20px;
+            height: 40px;
+            color: #333;
+            text-align: center;
+            min-width: 300px;
+        }
+        
+        .restart-btn {
+            margin-top: 20px;
+            padding: 12px 25px;
+            font-size: 18px;
+            background-color: #2196F3;
+            box-shadow: 0 4px 8px rgba(33,150,243,0.3);
+        }
+        
+        .restart-btn:hover {
+            background-color: #0b7dda;
+            transform: translateY(-2px);
+        }
+        
+        /* Celebration effects */
+        .celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .bomb {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, #ff0 0%, #f80 50%, #f00 100%);
+            border-radius: 50%;
+            animation: explode 1s ease-out forwards;
+            transform: scale(0);
+            opacity: 0.8;
+            box-shadow: 0 0 50px #f80;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: particle 1s ease-out forwards;
+        }
+        
+        @keyframes explode {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.5); opacity: 0.9; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+        
+        @keyframes particle {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+            animation: confetti 3s ease-out forwards;
+        }
+        
+        @keyframes confetti {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Tic-Tac-Toe</h1>
+    
+    <div class="game-container">
+        <div class="mode-selector">
+            <button id="pvp-btn" class="active">Player vs Player</button>
+            <button id="pvc-btn">Player vs Computer</button>
+        </div>
+        
+        <div class="board" id="board"></div>
+        
+        <div class="message" id="message"></div>
+        
+        <button class="restart-btn" id="restart-btn">Restart Game</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const board = document.getElementById('board');
+            const message = document.getElementById('message');
+            const restartBtn = document.getElementById('restart-btn');
+            const pvpBtn = document.getElementById('pvp-btn');
+            const pvcBtn = document.getElementById('pvc-btn');
+            
+            let currentPlayer = 'X';
+            let gameBoard = ['', '', '', '', '', '', '', '', ''];
+            let gameActive = true;
+            let gameMode = 'pvp'; // 'pvp' or 'pvc'
+            
+            // Create the board cells
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.setAttribute('data-index', i);
+                cell.addEventListener('click', handleCellClick);
+                board.appendChild(cell);
+            }
+            
+            // Mode selection
+            pvpBtn.addEventListener('click', () => {
+                gameMode = 'pvp';
+                pvpBtn.classList.add('active');
+                pvcBtn.classList.remove('active');
+                resetGame();
+            });
+            
+            pvcBtn.addEventListener('click', () => {
+                gameMode = 'pvc';
+                pvcBtn.classList.add('active');
+                pvpBtn.classList.remove('active');
+                resetGame();
+            });
+            
+            // Restart game
+            restartBtn.addEventListener('click', resetGame);
+            
+            function handleCellClick(e) {
+                const index = parseInt(e.target.getAttribute('data-index'));
+                
+                // If cell is already filled or game is not active, return
+                if (gameBoard[index] !== '' || !gameActive) return;
+                
+                // Make the move
+                makeMove(index, currentPlayer);
+                
+                // Check for win or draw
+                const winInfo = checkWin();
+                if (winInfo) {
+                    endGame(false, winInfo);
+                    return;
+                } else if (isDraw()) {
+                    endGame(true);
+                    return;
+                }
+                
+                // Switch player
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                
+                // If in PVC mode and it's computer's turn
+                if (gameMode === 'pvc' && currentPlayer === 'O' && gameActive) {
+                    setTimeout(computerMove, 500);
+                }
+            }
+            
+            function makeMove(index, player) {
+                gameBoard[index] = player;
+                const cell = document.querySelector(`.cell[data-index="${index}"]`);
+                cell.textContent = player;
+                cell.classList.add(player.toLowerCase());
+            }
+            
+            function computerMove() {
+                // Simple AI - first try to win, then block, then random
+                let move;
+                
+                // Check for winning move
+                move = findWinningMove('O');
+                if (move === null) {
+                    // Check for blocking move
+                    move = findWinningMove('X');
+                }
+                
+                if (move === null) {
+                    // Try center
+                    if (gameBoard[4] === '') move = 4;
+                    // Try corners
+                    else {
+                        const corners = [0, 2, 6, 8];
+                        const emptyCorners = corners.filter(idx => gameBoard[idx] === '');
+                        if (emptyCorners.length > 0) {
+                            move = emptyCorners[Math.floor(Math.random() * emptyCorners.length)];
+                        }
+                    }
+                }
+                
+                if (move === null) {
+                    // Random move
+                    const emptyCells = gameBoard.map((val, idx) => val === '' ? idx : null).filter(val => val !== null);
+                    move = emptyCells.length > 0 ? emptyCells[Math.floor(Math.random() * emptyCells.length)] : null;
+                }
+                
+                if (move !== null) {
+                    makeMove(move, 'O');
+                    
+                    const winInfo = checkWin();
+                    if (winInfo) {
+                        endGame(false, winInfo);
+                    } else if (isDraw()) {
+                        endGame(true);
+                    } else {
+                        currentPlayer = 'X';
+                    }
+                }
+            }
+            
+            function findWinningMove(player) {
+                for (let i = 0; i < 9; i++) {
+                    if (gameBoard[i] === '') {
+                        // Try the move
+                        gameBoard[i] = player;
+                        const winInfo = checkWin();
+                        // Undo the move
+                        gameBoard[i] = '';
+                        
+                        if (winInfo && winInfo.player === player) {
+                            return i;
+                        }
+                    }
+                }
+                return null;
+            }
+            
+            function checkWin() {
+                const winPatterns = [
+                    [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+                    [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+                    [0, 4, 8], [2, 4, 6]             // diagonals
+                ];
+                
+                for (const pattern of winPatterns) {
+                    const [a, b, c] = pattern;
+                    if (gameBoard[a] && gameBoard[a] === gameBoard[b] && gameBoard[a] === gameBoard[c]) {
+                        return {
+                            player: gameBoard[a],
+                            pattern: pattern
+                        };
+                    }
+                }
+                
+                return null;
+            }
+            
+            function isDraw() {
+                return !gameBoard.includes('') && !checkWin();
+            }
+            
+            function endGame(isDraw, winInfo = null) {
+                gameActive = false;
+                
+                if (isDraw) {
+                    message.textContent = "Game ended in a draw!";
+                } else {
+                    if (gameMode === 'pvp') {
+                        message.textContent = `Player ${winInfo.player} wins!`;
+                    } else {
+                        message.textContent = winInfo.player === 'X' ? "Player wins!" : "Computer wins!";
+                    }
+                    drawWinLine(winInfo.pattern);
+                    createCelebration(winInfo.player);
+                }
+            }
+            
+            function drawWinLine(pattern) {
+                const [a, b, c] = pattern;
+                const cellSize = 100;
+                const gap = 5;
+                const boardPadding = 5;
+                
+                const cell1 = document.querySelector(`.cell[data-index="${a}"]`);
+                const cell2 = document.querySelector(`.cell[data-index="${c}"]`);
+                
+                const rect1 = cell1.getBoundingClientRect();
+                const rect2 = cell2.getBoundingClientRect();
+                
+                const boardRect = board.getBoundingClientRect();
+                
+                const x1 = rect1.left + rect1.width/2 - boardRect.left;
+                const y1 = rect1.top + rect1.height/2 - boardRect.top;
+                const x2 = rect2.left + rect2.width/2 - boardRect.left;
+                const y2 = rect2.top + rect2.height/2 - boardRect.top;
+                
+                const length = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+                const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+                
+                const line = document.createElement('div');
+                line.classList.add('win-line');
+                line.style.width = `${length}px`;
+                line.style.left = `${x1}px`;
+                line.style.top = `${y1}px`;
+                line.style.transformOrigin = '0 0';
+                line.style.transform = `rotate(${angle}deg)`;
+                
+                board.appendChild(line);
+            }
+            
+            function createCelebration(winner) {
+                // Create bomb explosion
+                const celebration = document.createElement('div');
+                celebration.classList.add('celebration');
+                
+                const bomb = document.createElement('div');
+                bomb.classList.add('bomb');
+                celebration.appendChild(bomb);
+                
+                // Create particles
+                const colors = winner === 'X' ? ['#FF5722', '#FF9800', '#FFC107'] : ['#2196F3', '#03A9F4', '#00BCD4'];
+                
+                for (let i = 0; i < 50; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('particle');
+                    particle.style.backgroundColor = colors[i % colors.length];
+                    
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = 50 + Math.random() * 150;
+                    const tx = Math.cos(angle) * distance;
+                    const ty = Math.sin(angle) * distance;
+                    
+                    particle.style.setProperty('--tx', `${tx}px`);
+                    particle.style.setProperty('--ty', `${ty}px`);
+                    
+                    celebration.appendChild(particle);
+                }
+                
+                // Create confetti
+                for (let i = 0; i < 100; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.classList.add('confetti');
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.left = `${Math.random() * 100}vw`;
+                    confetti.style.width = `${5 + Math.random() * 10}px`;
+                    confetti.style.height = `${5 + Math.random() * 10}px`;
+                    confetti.style.animationDelay = `${Math.random() * 0.5}s`;
+                    celebration.appendChild(confetti);
+                }
+                
+                document.body.appendChild(celebration);
+                
+                // Remove after animation
+                setTimeout(() => {
+                    celebration.remove();
+                }, 3000);
+            }
+            
+            function resetGame() {
+                // Clear board
+                gameBoard = ['', '', '', '', '', '', '', '', ''];
+                currentPlayer = 'X';
+                gameActive = true;
+                
+                // Clear cells
+                document.querySelectorAll('.cell').forEach(cell => {
+                    cell.textContent = '';
+                    cell.classList.remove('x', 'o');
+                });
+                
+                // Clear message
+                message.textContent = '';
+                
+                // Remove win lines
+                document.querySelectorAll('.win-line').forEach(line => {
+                    line.remove();
+                });
+                
+                // Remove any existing celebrations
+                document.querySelectorAll('.celebration').forEach(el => el.remove());
+                
+                // If PVC mode and computer starts first
+                if (gameMode === 'pvc' && currentPlayer === 'O') {
+                    setTimeout(computerMove, 500);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
